@@ -132,8 +132,11 @@ class _ListBody extends ConsumerWidget {
             (l) => !l.pantry && l.ingredient.aisle == aisle,
           )) ...[
             SectionTitle(S.aisle(aisle)),
-            for (final l in data.lines.where(
-              (l) => !l.pantry && l.ingredient.aisle == aisle,
+            for (final l in checkedLast(
+              data.lines.where(
+                (l) => !l.pantry && l.ingredient.aisle == aisle,
+              ),
+              (l) => byKey[l.key]?.bought ?? false,
             ))
               ShoppingLineTile(line: l, item: byKey[l.key]),
           ],
@@ -147,14 +150,17 @@ class _ListBody extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               children: [
-                for (final l in pantry)
+                for (final l in checkedLast(
+                  pantry,
+                  (l) => byKey[l.key]?.bought ?? false,
+                ))
                   ShoppingLineTile(line: l, item: byKey[l.key]),
               ],
             ),
           ),
         const _InStockSection(),
         SectionTitle(S.manualSection),
-        for (final m in data.manual)
+        for (final m in checkedLast(data.manual, (m) => m.bought))
           Card(
             child: CheckboxListTile(
               value: m.bought,

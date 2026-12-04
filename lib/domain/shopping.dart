@@ -234,3 +234,10 @@ String shoppingText({
   }
   return b.toString().trimRight();
 }
+
+/// Place les éléments cochés en bas, en gardant l'ordre d'origine dans
+/// chaque groupe (tri stable) : décocher un élément le remet à sa place.
+List<T> checkedLast<T>(Iterable<T> items, bool Function(T) isChecked) {
+  final list = items.toList();
+  return [...list.where((e) => !isChecked(e)), ...list.where(isChecked)];
+}
