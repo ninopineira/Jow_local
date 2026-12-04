@@ -128,7 +128,14 @@ void main() {
     await tapAndSettle(tester, find.text(S.tabList));
     final box = find.byType(Checkbox).first;
     await tapAndSettle(tester, box);
-    expect(tester.widget<Checkbox>(find.byType(Checkbox).first).value, isTrue);
+    // La ligne cochée passe en bas de son rayon : on ne la retrouve plus
+    // forcément en premier.
+    final boxes = find.byType(Checkbox);
+    expect(
+      [for (final w in tester.widgetList<Checkbox>(boxes)) w.value]
+          .contains(true),
+      isTrue,
+    );
 
     late List<bool> bought;
     await tester.runAsync(() async {
