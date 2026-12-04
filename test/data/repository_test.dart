@@ -114,6 +114,45 @@ void main() {
     });
   });
 
+  group('import du seed : recettes existantes', () {
+    test('aucune recette supprimée ni écrasée (perso et autres)', () async {
+      final repo = await seededRepo();
+      final before = await repo.recipes();
+      final first = before.firstWhere((r) => r.slug == bumpedFirstSlug());
+      final persoId = await repo.savePersonalRecipe(
+        first.copyWith(
+          id: 0,
+          clearSlug: true,
+          title: 'Ma recette perso',
+          origin: Origin.personal,
+        ),
+      );
+      final withPerso = await repo.recipes();
+      expect(await repo.importSeedIfNeeded(bumpedSeed()), isTrue);
+      final after = await repo.recipes();
+      // Même nombre de recettes, mêmes identifiants : rien de supprimé.
+      expect(after.length, withPerso.length);
+      expect(
+        after.map((r) => r.id).toSet(),
+        withPerso.map((r) => r.id).toSet(),
+      );
+      // La recette perso est intacte (titre, ingrédients, étapes).
+      final perso = after.firstWhere((r) => r.id == persoId);
+      final persoBefore = withPerso.firstWhere((r) => r.id == persoId);
+      expect(perso.title, 'Ma recette perso');
+      expect(perso.slug, isNull);
+      expect(perso.steps, persoBefore.steps);
+      expect(perso.ingredients.length, persoBefore.ingredients.length);
+      // Seule la recette modifiée par le seed change ; les autres restent.
+      for (final r in withPerso.where((r) => r.id != first.id)) {
+        final a = after.firstWhere((x) => x.id == r.id);
+        expect(a.title, r.title);
+        expect(a.steps, r.steps);
+      }
+      await repo.db.close();
+    });
+  });
+
   group('migrations', () {
     test('schéma v2 créé depuis zéro et cohérent', () async {
       final db = AppDatabase(NativeDatabase.memory());
