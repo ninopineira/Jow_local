@@ -114,6 +114,52 @@ void main() {
     });
   });
 
+  group('import du seed : recettes conservées', () {
+    test(
+      'une nouvelle version ne supprime ni n’écrase les autres recettes',
+      () async {
+        final repo = await seededRepo();
+        final before = await repo.recipes();
+        final first = before.firstWhere((r) => r.slug == bumpedFirstSlug());
+        final perso = await repo.savePersonalRecipe(
+          first.copyWith(
+            id: 0,
+            clearSlug: true,
+            title: 'Ma recette perso',
+            origin: Origin.personal,
+          ),
+        );
+        final withPerso = await repo.recipes();
+
+        expect(await repo.importSeedIfNeeded(bumpedSeed()), isTrue);
+        final after = await repo.recipes();
+
+        // Aucune recette supprimée ni dupliquée.
+        expect(after.length, withPerso.length);
+        expect(
+          after.map((r) => r.id).toSet(),
+          withPerso.map((r) => r.id).toSet(),
+        );
+        // Seule la recette modifiée par le seed change ; les autres (seed et
+        // perso) restent identiques.
+        for (final b in withPerso) {
+          final a = after.firstWhere((r) => r.id == b.id);
+          if (b.id == first.id) {
+            expect(a.title, 'Titre mis à jour');
+          } else {
+            expect(a.title, b.title);
+            expect(a.steps, b.steps);
+            expect(a.ingredients.length, b.ingredients.length);
+          }
+        }
+        final p = after.firstWhere((r) => r.id == perso);
+        expect(p.title, 'Ma recette perso');
+        expect(p.origin, Origin.personal);
+        await repo.db.close();
+      },
+    );
+  });
+
   group('migrations', () {
     test('schéma v2 créé depuis zéro et cohérent', () async {
       final db = AppDatabase(NativeDatabase.memory());

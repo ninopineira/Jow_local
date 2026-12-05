@@ -133,9 +133,7 @@ class _ListBody extends ConsumerWidget {
           )) ...[
             SectionTitle(S.aisle(aisle)),
             for (final l in checkedLast(
-              data.lines.where(
-                (l) => !l.pantry && l.ingredient.aisle == aisle,
-              ),
+              data.lines.where((l) => !l.pantry && l.ingredient.aisle == aisle),
               (l) => byKey[l.key]?.bought ?? false,
             ))
               ShoppingLineTile(line: l, item: byKey[l.key]),
